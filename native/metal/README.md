@@ -1,8 +1,8 @@
 # Metal renderer (macOS)
 
-Native Metal versions of the five programs of the DirectX 12 renderer in
+Native Metal versions of the six programs of the DirectX 12 renderer in
 [`../dx12/`](../dx12/), with the same plots, controls and command-line options,
-and a sixth program, `invariant_j`, that so far exists only for Metal.
+and a seventh program, `invariant_j`, that so far exists only for Metal.
 
 | Program | Plot | Default center |
 |---|---|---|
@@ -11,6 +11,7 @@ and a sixth program, `invariant_j`, that so far exists only for Metal.
 | `native/build/pearcey` | Pearcey integral, quadrature per pixel | `0 -5` |
 | `native/build/kantorovich` | Harmonic function and Newton basins | `0 0` |
 | `native/build/inner` | Cantor singular inner function, atomic example and Blaschke factor | `0 -0.04` |
+| `native/build/lambert` | Lambert series, divisor power series and remainder | `0 0` |
 | `native/build/invariant_j` | Modular j-invariant, SL(2,ℤ) | `0 0.9` |
 
 ## Build
@@ -20,7 +21,7 @@ Tools. Tested on an Apple M1 Max with macOS 27 and Apple clang 21. The shaders a
 startup by the Metal framework, so the offline `metal` compiler is not needed.
 
 ```sh
-native/metal/build.sh               # all six programs
+native/metal/build.sh               # all seven programs
 native/metal/build.sh pearcey       # one program
 native/metal/build.sh poincare p2   # native/build/p2, e.g. while poincare is running
 ```
@@ -37,6 +38,7 @@ native/build/kantorovich --fp64 --function 2
 native/build/invariant_j --fp64 --center 0.3 0.01 --span 0.02
 native/build/invariant_j --disk --function 1
 native/build/inner --fp64 --terms 3072 --snapshot inner.png
+native/build/lambert --fp64 --terms 10 --snapshot lambert.png
 ```
 
 The options and keys are those described in the [top-level README](../../README.md)
@@ -77,6 +79,15 @@ default palette is GreenPinkTones; `C` or `--colors hue` switches to the hue whe
 `--terms N` and `+` / `-` control the Cantor quadrature, rounded down to three
 times a power of two (default 3,072 nodes). The view includes both sides of
 the unit circle. See [the mathematical background](../../docs/inner.md).
+
+## Lambert series
+
+`lambert` plots the partial sum `L_N(z) = Σ_{k=1..N} z^k / (1 − z^k)` of the
+Lambert series `Σ_{k≥1} z^k / (1 − z^k) = Σ_{n≥1} d(n) z^n` from the DX12
+renderer (default `N = 10`, `--terms N` and `+` / `-` down to `N = 1`). `F`
+cycles `L_N(z)`, the divisor power series `P_N(z) = Σ_{n=1..N} d(n) z^n` and
+their remainder `L_N(z) − P_N(z)` (evaluated without cancellation near `z = 0`
+for `N ≤ 64`), and `S` or `--sphere` switches to the Riemann sphere view.
 
 ## Modular j-invariant
 
