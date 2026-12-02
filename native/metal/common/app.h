@@ -149,6 +149,7 @@ struct Group {
     bool disk = false;
     double diskCx = 0, diskCy = 1;  // z0 for --disk without --center
     int defaultPalette = 0;     // 0: hue wheel, 1: GreenPinkTones
+    size_t minTerms = 256;      // lower bound for '-' when defaultTerms > 0
 };
 
 using Clock = std::chrono::steady_clock;
@@ -476,7 +477,7 @@ static void keyPressed(unichar key) {
     const bool variableTerms = app.group->defaultTerms > 0;
     switch (key) {
     case '+': case '=': if (variableTerms) { app.N = std::min<size_t>(app.N * 2, size_t(1) << 22); buildGroup(); } break;
-    case '-': case '_': if (variableTerms) { app.N = std::max<size_t>(app.N / 2, 256); buildGroup(); } break;
+    case '-': case '_': if (variableTerms) { app.N = std::max<size_t>(app.N / 2, app.group->minTerms); buildGroup(); } break;
     case 'd': case 'D': app.fp64 = !app.fp64; app.chunk = 64; restart(); break;
     case 'm': case 'M': app.mode = (app.mode + 1) % 4; break;
     case 'f': case 'F': app.func = (app.func + 1) % 3; break;
