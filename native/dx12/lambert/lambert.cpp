@@ -120,9 +120,9 @@ static std::vector<Mat> build(size_t requested) {
             ++divisors[m];
 
     const size_t preview = std::min<size_t>(termCount, 10);
-    std::printf("Lambert series: %zu terms, d(1..%zu) =", termCount, preview);
-    for (size_t k = 1; k <= preview; ++k) std::printf(" %u", divisors[k]);
-    std::printf("\n");
+    consoleLog("Lambert series: %zu terms, d(1..%zu) =", termCount, preview);
+    for (size_t k = 1; k <= preview; ++k) consoleLog(" %u", divisors[k]);
+    consoleLog("\n");
 
     std::vector<Mat> matrices;
     matrices.reserve(termCount);
@@ -187,11 +187,11 @@ static void checkLambert() {
 
     cd halfSums[2];
     reference(cd(0.5, 0.0), halfSums);
-    std::printf("\nLambert series check (%zu terms)\n", termCount);
-    std::printf("  L(0.3+0.4i) + L(1/(0.3+0.4i)) + N rel.err = %.1e\n", invErr);
-    std::printf("  Schwarz reflection L(conj(z)) = conj(L(z)) rel.err = %.1e\n", conjErr);
-    std::printf("  Cauchy Taylor coeffs c_n vs d(n) (n=1..%zu) max err = %.1e\n", checkN, maxCoeffErr);
-    std::printf("  L_%zu(1/2) = %.12f   P_%zu(1/2) = %.12f   (Erdos-Borwein E = 1.606695152415)\n",
+    consoleLog("\nLambert series check (%zu terms)\n", termCount);
+    consoleLog("  L(0.3+0.4i) + L(1/(0.3+0.4i)) + N rel.err = %.1e\n", invErr);
+    consoleLog("  Schwarz reflection L(conj(z)) = conj(L(z)) rel.err = %.1e\n", conjErr);
+    consoleLog("  Cauchy Taylor coeffs c_n vs d(n) (n=1..%zu) max err = %.1e\n", checkN, maxCoeffErr);
+    consoleLog("  L_%zu(1/2) = %.12f   P_%zu(1/2) = %.12f   (Erdos-Borwein E = 1.606695152415)\n",
                 termCount, halfSums[0].real(), termCount, halfSums[1].real());
     if (invErr > 1e-12 || conjErr > 1e-12 || maxCoeffErr > 1e-11)
         fatal("Lambert series mathematical check failed");

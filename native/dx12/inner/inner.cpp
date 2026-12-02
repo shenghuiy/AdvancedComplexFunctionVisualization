@@ -48,7 +48,7 @@ static std::vector<Mat> build(size_t requested) {
         atomCount *= 2;
         ++cantorDepth;
     }
-    std::printf("Cantor quadrature: depth %u, %u equal weights, total mass 1\n",
+    consoleLog("Cantor quadrature: depth %u, %u equal weights, total mass 1\n",
                 cantorDepth, atomCount*sectors);
     support.clear();
     std::vector<Mat> matrices;
@@ -87,7 +87,7 @@ static cd value(cd cantor, cd, int function, cd z) {
 static void checkCenter() {
     cd sums[2];
     reference(0, sums);
-    std::printf("At z=0, Cantor modulus = %.9f, atomic modulus = %.9f (Cantor expected exp(-1), atomic exp(-1))\n",
+    consoleLog("At z=0, Cantor modulus = %.9f, atomic modulus = %.9f (Cantor expected exp(-1), atomic exp(-1))\n",
                 std::abs(value(sums[0], sums[1], 0, 0)),
                 std::abs(value(sums[0], sums[1], 1, 0)));
 }

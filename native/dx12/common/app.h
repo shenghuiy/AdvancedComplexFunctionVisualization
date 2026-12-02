@@ -27,9 +27,11 @@
 #include <cerrno>
 #include <chrono>
 #include <cmath>
+#include <cstdarg>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <deque>
 #include <limits>
 #include <string>
 #include <vector>
@@ -46,6 +48,93 @@ static void fatal(const char* msg) {
     // std::exit would run static destructors that release D3D objects while
     // GPU work may still be stuck, which can hang the process on the way out.
     TerminateProcess(GetCurrentProcess(), 1);
+}
+
+#ifndef ENABLE_VIRTUAL_TERMINAL_PROCESSING
+#define ENABLE_VIRTUAL_TERMINAL_PROCESSING 0x0004
+#endif
+
+// Console output of actions: render times, saved files, view changes, checks.
+// In an interactive terminal only the last Console::LINES lines are shown, in a
+// region below the start-up banner that is redrawn in place (ANSI escapes) as
+// each new line arrives. Piped output and --snapshot runs print every line.
+struct Console {
+    static constexpr size_t LINES = 5;
+    bool rolling = false;
+    HANDLE outHandle = nullptr;
+    std::string partial;            // text after the last newline, until the line is complete
+    std::deque<std::string> lines;  // the last LINES complete lines
+    size_t shown = 0;               // lines currently drawn in the region
+
+    bool enableRolling() {
+        HANDLE h = GetStdHandle(STD_OUTPUT_HANDLE);
+        DWORD mode = 0;
+        if (!h || h == INVALID_HANDLE_VALUE || !GetConsoleMode(h, &mode)) return false;
+        if (!(mode & ENABLE_VIRTUAL_TERMINAL_PROCESSING) &&
+            !SetConsoleMode(h, mode | ENABLE_VIRTUAL_TERMINAL_PROCESSING))
+            return false;
+        outHandle = h;
+        rolling = true;
+        return true;
+    }
+    void write(const char* text) {
+        if (!rolling) { std::fputs(text, stdout); return; }
+        partial += text;
+        bool added = false;
+        for (size_t nl; (nl = partial.find('\n')) != std::string::npos;) {
+            std::string line = partial.substr(0, nl);
+            partial.erase(0, nl + 1);
+            if (!line.empty() && line.back() == '\r') line.pop_back();
+            if (line.empty()) continue;  // blank separators would waste the region
+            lines.push_back(line);
+            if (lines.size() > LINES) lines.pop_front();
+            added = true;
+        }
+        if (added) redraw();
+    }
+    // Shorten to `width` columns (one per UTF-8 code point) so no line wraps,
+    // which would break the cursor arithmetic in redraw().
+    static std::string fit(const std::string& line, size_t width) {
+        size_t columns = 0;
+        for (size_t i = 0; i < line.size(); i++) {
+            if ((uint8_t(line[i]) & 0xC0) == 0x80) continue;  // UTF-8 continuation byte
+            if (++columns > width) return line.substr(0, i);
+        }
+        return line;
+    }
+    void redraw() {
+        size_t width = 79;
+        CONSOLE_SCREEN_BUFFER_INFO csbi = {};
+        if (outHandle && GetConsoleScreenBufferInfo(outHandle, &csbi)) {
+            int winCols = int(csbi.srWindow.Right) - int(csbi.srWindow.Left) + 1;
+            int cols = std::min(int(csbi.dwSize.X), winCols);
+            if (cols > 1) width = size_t(cols - 1);
+        }
+        std::string out;
+        if (shown > 0) out += "\r\x1b[" + std::to_string(shown) + "A";  // back to the region's first line
+        for (const std::string& line : lines) out += "\x1b[2K" + fit(line, width) + "\n";
+        out += "\x1b[J";  // clear anything below
+        std::fwrite(out.data(), 1, out.size(), stdout);
+        std::fflush(stdout);
+        shown = lines.size();
+    }
+};
+static Console console;
+
+// printf for actions; see Console.
+#if defined(__GNUC__) || defined(__clang__)
+__attribute__((format(printf, 1, 2)))
+#endif
+static void consoleLog(_Printf_format_string_ const char* format, ...) {
+    va_list args, copy;
+    va_start(args, format);
+    va_copy(copy, args);
+    int n = std::vsnprintf(nullptr, 0, format, copy);
+    va_end(copy);
+    std::vector<char> text(size_t(std::max(n, 0)) + 1);
+    std::vsnprintf(text.data(), text.size(), format, args);
+    va_end(args);
+    console.write(text.data());
 }
 
 #include "mobius.h"
@@ -214,7 +303,7 @@ static void toggleSphere() {
         faceSphereToward(cd(app.cx, app.cy));
     }
     app.sphere = !app.sphere;
-    std::printf("view: %s\n", app.sphere ? "Riemann sphere (drag rotates, wheel zooms)" : "complex plane");
+    consoleLog("view: %s\n", app.sphere ? "Riemann sphere (drag rotates, wheel zooms)" : "complex plane");
 }
 
 static void buildGroup() {
@@ -276,16 +365,17 @@ static void verifyGpuValues() {
         renderer.readPixel(p[0],p[1],sums);
         cd actual[] = {{sums[0],sums[1]},{sums[2],sums[3]}};
         cd z = app.toZ(p[0],p[1]), reference[2];
-        if (std::isnan(z.real())) { std::printf("GPU check (%d,%d): off the sphere, skipped\n",p[0],p[1]); continue; }
+        if (std::isnan(z.real())) { consoleLog("GPU check (%d,%d): off the sphere, skipped\n",p[0],p[1]); continue; }
         app.group->reference(z, reference);
         for (int i=0;i<2;++i) {
             double error=std::abs(actual[i]-reference[i])/std::max(1e-30,std::abs(reference[i]));
-            std::printf("GPU check (%d,%d) %s: relative error %.3e\n",p[0],p[1],app.group->sumNames[i],error);            if (!std::isfinite(error)) fatal("Non-finite GPU verification result");
+            consoleLog("GPU check (%d,%d) %s: relative error %.3e\n",p[0],p[1],app.group->sumNames[i],error);
+            if (!std::isfinite(error)) fatal("Non-finite GPU verification result");
             worst=std::max(worst,error);
         }
     }
     if (worst > (app.fp64 ? 1e-9 : 5e-3)) fatal("GPU sums do not match CPU reference");
-    std::printf("GPU verification passed (%s)\n",app.fp64 ? "fp64" : "fp32");
+    consoleLog("GPU verification passed (%s)\n",app.fp64 ? "fp64" : "fp32");
 }
 
 static void savePNG(const char* path = nullptr) {
@@ -297,7 +387,7 @@ static void savePNG(const char* path = nullptr) {
                   t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond);
     const char* output = path ? path : name;
     if (!writePNG(output, app.W, app.H, rgb)) fatal("Could not write PNG snapshot");
-    std::printf("saved %s (%dx%d, %d/%d terms)\n", output, app.W, app.H, app.done, app.count);
+    consoleLog("saved %s (%dx%d, %d/%d terms)\n", output, app.W, app.H, app.done, app.count);
 }
 
 static ViewConstants viewConstants(int start, int end) {
@@ -325,7 +415,7 @@ static void frame() {
         }
         if (app.done >= app.count) {
             app.renderMs = msSince(app.startT);
-            std::printf("render complete: %d terms, %dx%d, %s, %.0f ms\n", app.count, app.W, app.H,
+            consoleLog("render complete: %d terms, %dx%d, %s, %.0f ms\n", app.count, app.W, app.H,
                         app.fp64 ? "fp64" : "fp32", app.renderMs);
         }
     }
@@ -544,6 +634,7 @@ static int runApp(const Group& group, int argc, char** argv) {
     GetClientRect(app.hwnd, &cr);
     app.gpu = renderer.initialize(app.hwnd, cr.right, cr.bottom, shaderSource(group.hlsl));
     std::printf("DirectX 12\nGPU    %s\n\n", app.gpu.c_str());
+    if (snapshotPath.empty()) console.enableRolling();
     resize(cr.right, cr.bottom);
     buildGroup();
     ShowWindow(app.hwnd, SW_SHOW);
