@@ -82,6 +82,7 @@ struct Group {
     // partial sums are meaningful: the app stops at them and scales by count/m.
     int minPartial = 0;
     int defaultPalette = 0;     // 0: hue wheel, 1: GreenPinkTones
+    size_t minTerms = 256;      // lower bound for '-' when defaultTerms > 0
 };
 
 using Clock = std::chrono::steady_clock;
@@ -399,7 +400,7 @@ static LRESULT CALLBACK wndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     case WM_CHAR:
         switch (wp) {
         case '+': case '=': if (variableTerms) { app.N = std::min<size_t>(app.N * 2, size_t(1) << 22); buildGroup(); } break;
-        case '-': case '_': if (variableTerms) { app.N = std::max<size_t>(app.N / 2, 256); buildGroup(); } break;
+        case '-': case '_': if (variableTerms) { app.N = std::max<size_t>(app.N / 2, app.group->minTerms); buildGroup(); } break;
         case 'd': case 'D': app.fp64 = !app.fp64; app.chunk = 64; restart(); break;
         case 'm': case 'M': app.mode = (app.mode + 1) % 4; break;
         case 'f': case 'F': app.func = (app.func + 1) % 3; break;
