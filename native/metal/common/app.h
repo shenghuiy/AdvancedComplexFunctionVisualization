@@ -20,7 +20,7 @@
 //                   in the disk view the wheel zooms about the centre
 //   I               invariance check (console)
 //   P               save PNG of the current window
-//   Esc             quit
+//   Esc / Q         quit
 
 #import <Cocoa/Cocoa.h>
 #import <QuartzCore/CAMetalLayer.h>
@@ -489,6 +489,7 @@ static void keyPressed(unichar key) {
     case 'h': case 'H': if (app.group->disk) { toggleDisk(); restart(); } break;
     case 'i': case 'I': app.group->invariance(); break;
     case 'p': case 'P': app.saveRequested = true; break;
+    case 'q': case 'Q':
     case 27: [NSApp terminate:nil]; break;
     }
     app.dirty = true;
@@ -667,7 +668,7 @@ static int runApp(const Group& group, int argc, char** argv) {
     std::printf("%s  %s\n", group.title, group.formula);
     std::printf("  drag: pan   wheel/pinch: zoom   %sD: fp32/fp64   M: plot style\n",
                 variableTerms ? "+/-: elements x2 / /2   " : "");
-    std::printf("  F: function (%s, %s, %s)   C: colours (hue wheel / GreenPinkTones)\n  [ ]: contour density   R: reset   I: invariance check   P: save PNG   Esc: quit\n",
+    std::printf("  F: function (%s, %s, %s)   C: colours (hue wheel / GreenPinkTones)\n  [ ]: contour density   R: reset   I: invariance check   P: save PNG   Esc/Q: quit\n",
                 group.funcNames[0], group.funcNames[1], group.funcNames[2]);
     if (group.sphere) std::printf("  S: plane / Riemann sphere (in the sphere view, drag rotates and the wheel zooms)\n");
     if (group.disk) std::printf("  H: upper half-plane / Poincare disk (in the disk view the wheel zooms about the centre)\n");
