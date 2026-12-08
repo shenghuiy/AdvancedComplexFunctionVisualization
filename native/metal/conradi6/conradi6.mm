@@ -1,4 +1,6 @@
-// Native Metal renderer for the eigenvalue density of a two-parameter matrix family
+// conradi6: native Metal renderer for the eigenvalue density of one specific
+// two-parameter 6x6 matrix family, after Simone Conradi's picture of it (2026),
+// see README.md in this folder,
 //     { lambda in C : det(A(t1, t2) - lambda I) = 0,  t1, t2 in [-T, T] },
 // with A the 6x6 matrix below, t1 at entry (5, 0) and t2 at entry (1, 5).
 //
@@ -393,8 +395,8 @@ int main(int argc, char** argv) {
     Group group = {
         "Eigenvalue density",
         "{lambda : det(A(t1, t2) - lambda I) = 0, t1, t2 in [-100, 100]}, A 6x6",
-        "eigen",
-        "eigen",
+        "conradi6",
+        "conradi6",
         {"rho[t1]", "rho[t2]", "rho"},
         {"rho", "unused"},
         0.0, 0.0, 23.0,
