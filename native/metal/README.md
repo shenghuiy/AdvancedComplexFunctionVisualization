@@ -40,7 +40,7 @@ native/build/invariant_j --fp64 --center 0.3 0.01 --span 0.02
 native/build/invariant_j --disk --function 1
 native/build/inner --fp64 --terms 3072 --snapshot inner.png
 native/build/lambert --fp64 --terms 10 --snapshot lambert.png
-native/build/eigen --center 1.5 -1 --span 6 --snapshot eigen.png
+native/build/eigen --center 0.3 -0.6 --span 5 --snapshot eigen.png
 ```
 
 The options and keys are those described in the [top-level README](../../README.md)
@@ -137,9 +137,15 @@ transformation of `E₄` under `τ + 1`, `−1/τ` and `(2τ + 1)/(7τ + 4)`.
 
 `{λ ∈ ℂ : det(A − λI) = 0}`, with `t₁, t₂ ∈ [−100, 100]`,
 
-where A is a fixed 6×6 matrix with entries 0, 0.2 and ±i, `t₁` at entry (0, 5)
-and `t₂` at entry (5, 1). The matrix, the parameter positions and the range are
+where A is a fixed 6×6 matrix with entries 0, 0.2 and ±i, `t₁` at entry (5, 0)
+and `t₂` at entry (1, 5). The matrix, the parameter positions and the range are
 constants at the top of `eigen/eigen.mm`.
+
+These positions are the transpose of the matrix as usually printed (row by row,
+with `t₁` at (0, 5) and `t₂` at (5, 1)). The well-known picture of this family
+comes from the transposed placement, as from code that fills the matrix column
+by column. Transposing all of A would not change the eigenvalues, but moving only
+`t₁` and `t₂` to the mirrored entries gives a different family.
 
 Eigenvalues are not sampled and scattered into a histogram. Each pixel inverts
 the map `(t₁, t₂) → λ` exactly, so the picture has no noise at any zoom. `t₁` and
