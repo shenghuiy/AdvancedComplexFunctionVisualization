@@ -1,6 +1,14 @@
-// Native Metal renderer for the eigenvalue density of a two-parameter matrix family
+// conradi6: native Metal renderer for the eigenvalue density of one specific
+// two-parameter 6x6 matrix family, after Simone Conradi's picture of it (2026),
+// see README.md in this folder,
 //     { lambda in C : det(A(t1, t2) - lambda I) = 0,  t1, t2 in [-T, T] },
-// with A the 6x6 matrix below, t1 at entry (0, 5) and t2 at entry (5, 1).
+// with A the 6x6 matrix below, t1 at entry (5, 0) and t2 at entry (1, 5).
+//
+// This is the transpose of the matrix as usually printed, row by row, with t1 at
+// (0, 5) and t2 at (5, 1): the well-known picture of this family comes from the
+// transposed placement, as from code that fills the matrix column by column.
+// Transposing all of A would not change the eigenvalues; moving only t1 and t2
+// to the mirrored entries gives a different family. A0 is kept as printed.
 //
 // Instead of sampling (t1, t2) and scattering eigenvalues into a histogram, each
 // pixel inverts the map (t1, t2) -> lambda exactly. t1 and t2 sit in different
@@ -36,14 +44,14 @@
 static constexpr int ND = 6;
 static const cd I_(0.0, 1.0);
 static const cd A0[ND][ND] = {
-    {0, 0.2, 0, -I_, 0.2, 0},   // (0, 5) is t1
-    {I_, 0.2, -I_, 0, I_, 0},
+    {0, 0.2, 0, -I_, 0.2, 0},
+    {I_, 0.2, -I_, 0, I_, 0},    // (1, 5) is t2
     {I_, -I_, -I_, 0.2, 0.2, 0.2},
     {-I_, -I_, 0, -I_, 0, 0.2},
     {0, I_, 0.2, I_, -I_, I_},
-    {0, 0, I_, 0.2, I_, 0},     // (5, 1) is t2
+    {0, 0, I_, 0.2, I_, 0},     // (5, 0) is t1
 };
-static constexpr int T1_ROW = 0, T1_COL = 5, T2_ROW = 5, T2_COL = 1;
+static constexpr int T1_ROW = 5, T1_COL = 0, T2_ROW = 1, T2_COL = 5;
 static_assert(T1_ROW != T2_ROW && T1_COL != T2_COL, "F is bilinear only for parameters in different rows and columns");
 static constexpr double T = 100.0;                     // t1, t2 in [-T, T]
 static constexpr double NORM = 1.0 / (4.0 * T * T);    // rho integrates to ND over the plane
@@ -270,6 +278,11 @@ bool plotCustomColor(constant View& v, C z, thread float3& col) {
     } else {
         col = 1.0f - exp(-ink * (float3(0.25f) + c));
     }
+    // Dither by up to half an 8-bit step, so the slow gradients do not show as
+    // contour bands. Each pixel gets its own value from a hash of its coordinate.
+    float2 pix = floor(zc / scale);
+    float noise = fract(sin(dot(pix, float2(12.9898f, 78.233f))) * 43758.5453f);
+    col = saturate(col + (noise - 0.5f) / 255.0f);
     return true;
 }
 )MSL";
@@ -382,11 +395,11 @@ int main(int argc, char** argv) {
     Group group = {
         "Eigenvalue density",
         "{lambda : det(A(t1, t2) - lambda I) = 0, t1, t2 in [-100, 100]}, A 6x6",
-        "eigen",
-        "eigen",
+        "conradi6",
+        "conradi6",
         {"rho[t1]", "rho[t2]", "rho"},
         {"rho", "unused"},
-        0.0, 0.0, 46.0,
+        0.0, 0.0, 23.0,
         0,  // one pass: the display supersamples
         msl.c_str(),
         build, reference, value, checkEigen,

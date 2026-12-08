@@ -2,7 +2,7 @@
 
 Native Metal versions of the six programs of the DirectX 12 renderer in
 [`../dx12/`](../dx12/), with the same plots, controls and command-line options,
-and two programs that so far exist only for Metal: `invariant_j` and `eigen`.
+and two programs that so far exist only for Metal: `invariant_j` and `conradi6`.
 
 | Program | Plot | Default center |
 |---|---|---|
@@ -13,7 +13,7 @@ and two programs that so far exist only for Metal: `invariant_j` and `eigen`.
 | `native/build/inner` | Cantor singular inner function, atomic example and Blaschke factor | `0 -0.04` |
 | `native/build/lambert` | Lambert series, divisor power series and remainder | `0 0` |
 | `native/build/invariant_j` | Modular j-invariant, SL(2,ℤ) | `0 0.9` |
-| `native/build/eigen` | Eigenvalue density of a two-parameter 6×6 matrix family | `0 0` |
+| `native/build/conradi6` | Eigenvalue density of a specific two-parameter 6×6 matrix family | `0 0` |
 
 ## Build
 
@@ -40,7 +40,7 @@ native/build/invariant_j --fp64 --center 0.3 0.01 --span 0.02
 native/build/invariant_j --disk --function 1
 native/build/inner --fp64 --terms 3072 --snapshot inner.png
 native/build/lambert --fp64 --terms 10 --snapshot lambert.png
-native/build/eigen --center 1.5 -1 --span 6 --snapshot eigen.png
+native/build/conradi6 --center 0.3 -0.6 --span 5 --snapshot conradi6.png
 ```
 
 The options and keys are those described in the [top-level README](../../README.md)
@@ -131,57 +131,11 @@ the direct q-series (no reduction), and the invariance of j and the weight-4
 transformation of `E₄` under `τ + 1`, `−1/τ` and `(2τ + 1)/(7τ + 4)`.
 `--verify-gpu` compares the GPU's `E₄` and `E₆` with the direct series.
 
-## Eigenvalue density
+## Eigenvalue density (conradi6)
 
-`eigen` plots where the eigenvalues of a matrix family land in the complex plane:
-
-`{λ ∈ ℂ : det(A − λI) = 0}`, with `t₁, t₂ ∈ [−100, 100]`,
-
-where A is a fixed 6×6 matrix with entries 0, 0.2 and ±i, `t₁` at entry (0, 5)
-and `t₂` at entry (5, 1). The matrix, the parameter positions and the range are
-constants at the top of `eigen/eigen.mm`.
-
-Eigenvalues are not sampled and scattered into a histogram. Each pixel inverts
-the map `(t₁, t₂) → λ` exactly, so the picture has no noise at any zoom. `t₁` and
-`t₂` lie in different rows and columns, so the characteristic polynomial is
-bilinear in them:
-
-`F(λ, t₁, t₂) = a(λ) + b(λ) t₁ + c(λ) t₂ + d(λ) t₁t₂`
-
-Here a, b, c and d are polynomials in λ. Their coefficients are computed once in
-double precision on the CPU and baked into the shader.
-
-- **Preimages.** At a given λ, `F = 0` gives `t₂ = −(a + b t₁)/(c + d t₁)`. This
-  is real exactly when `Im[(a + b t₁) conj(c + d t₁)] = 0`, a real quadratic in
-  `t₁`, so each λ has at most two preimages.
-- **Density.** Summed over the preimages, the density is
-  `ρ = |F_λ|² / |Im(conj(F_t₁) F_t₂)|`, the inverse Jacobian of `(t₁, t₂) → λ`.
-  It is normalised by `(2T)²`, so it integrates to 6 over the plane. Its fold
-  caustics, where the Jacobian vanishes, are the sharp dark edges.
-
-The display averages 36 low-discrepancy samples per pixel and shades the result
-as ink on paper, `paper · exp(−k ρ A)`. The ink absorbance A is coloured by the
-parameter of each preimage.
-
-The keys work differently in this program:
-
-| Key | Action |
-|---|---|
-| `F` | Colour by `t₁`, by `t₂`, or monochrome |
-| `C` | Paper or dark background (`--colors greenpink` starts dark) |
-| `[` / `]` | Exposure; k scales with the cube of the contour density |
-| `M` | No effect |
-
-The title bar shows ρ at the cursor and its number of preimages.
-
-`I` makes three checks:
-
-- the baked polynomials against direct 6×6 determinants, up to |λ| = 21;
-- the eigenvalues of `A(t₁, t₂)` at random parameters (Aberth's method);
-- that the inversion recovers those parameters.
-
-`--verify-gpu` compares the GPU density at the pixel centre with the CPU in both
-precisions.
+`conradi6` plots the eigenvalue density of one specific two-parameter 6×6
+matrix family. It is self-contained in [`conradi6/`](conradi6/); see
+[conradi6/README.md](conradi6/README.md) for the matrix, the method and the keys.
 
 ## Source files
 
@@ -190,11 +144,11 @@ precisions.
 - `common/shaders.h`: shared MSL frame: double-float and complex arithmetic,
   pixel coordinates, the summation kernel, and domain colouring.
 - `<program>/<program>.mm`: each program's MSL term and display value, and `main`.
-  `invariant_j/invariant_j.mm` and `eigen/eigen.mm` also hold their CPU references.
+  `invariant_j/invariant_j.mm` and `conradi6/conradi6.mm` also hold their CPU references.
 - `build.sh`: builds one or all programs.
 
 The CPU-side math is shared with the Windows programs and included from
 `../dx12`: `common/mobius.h`, `common/png.h`, `poincare/kleinian.h`,
 `icosahedral/icosahedral.h` and `pearcey/pearcey.h`. Kantorovich's CPU code is
-small and is repeated in `kantorovich/kantorovich.mm`; `invariant_j` and `eigen` have no
+small and is repeated in `kantorovich/kantorovich.mm`; `invariant_j` and `conradi6` have no
 DirectX 12 counterpart.
